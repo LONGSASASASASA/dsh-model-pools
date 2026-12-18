@@ -1,0 +1,7 @@
+# dsh-model-pools：安装后从已配置的模型目录创建模型池。
+- insert:
+    - id: dsh-model-pools
+      name: 'dsh-model-pools'
+      config:
+        failuresBeforeSwitch: 2
+        pools: []

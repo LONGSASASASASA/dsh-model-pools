@@ -1,0 +1,54 @@
+{
+  "name": "dsh-model-pools",
+  "version": "0.3.0",
+  "private": true,
+  "description": "为当前会话选择模型池：可自定义池内模型、思考深度与顺序，模型连续失败后切换备用模型并自动续跑被中断的任务；运行状态以输入框内的紧凑提示显示。",
+  "type": "commonjs",
+  "main": "./src/host/index.cjs",
+  "exports": {
+    ".": "./src/host/index.cjs",
+    "./client": "./src/client/index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "icon": "./icon.svg",
+  "files": [
+    "src",
+    "locale",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  },
+  "scripts": {
+    "test": "node --test test/model-pools.test.cjs"
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": "^0.3.0-rc.3"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "model",
+    "fallback",
+    "failover"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LONGSASASASASA/dsh-model-pools.git"
+  }
+}
