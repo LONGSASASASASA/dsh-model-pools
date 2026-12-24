@@ -451,6 +451,50 @@ test('aborted requests and non-LLM errors are not counted as model failures', as
   assert.equal(agent.followups.length, 0);
 });
 
+test('the turn abort signal immediately discards a pending automatic continuation', async () => {
+  const { controller, agent } = setup();
+  await controller.selectPool('s1', 'p');
+  agent.state.status = 'running';
+  const abortController = new AbortController();
+
+  await controller.onRequestError(
+    requestFailure(agent.agent, 1, 1, { signal: abortController.signal }),
+    async () => ({ kind: 'retry' }),
+  );
+  await controller.onRequestError(
+    requestFailure(agent.agent, 1, 1, { signal: abortController.signal }),
+    async () => ({ kind: 'retry' }),
+  );
+  assert.equal(controller.pending.has('s1'), true);
+
+  abortController.abort();
+  assert.equal(controller.pending.has('s1'), false);
+  agent.state.status = 'idle';
+  controller.onAgentStatus({ agent: agent.agent, status: 'idle' });
+
+  assert.equal(agent.followups.length, 0);
+});
+
+test('an aborted turn discards a pending automatic continuation', async () => {
+  const { controller, agent } = setup();
+  await controller.selectPool('s1', 'p');
+  agent.state.status = 'running';
+
+  // 预处理失败只经过 agent/error，没有 request-error 的 signal。
+  controller.onAgentError({ agent: agent.agent, turn: 1, step: 0, error: llmError('TRANSPORT') });
+  assert.equal(controller.pending.has('s1'), true);
+
+  controller.onSessionEvent(agent.agent.session, {
+    type: 'turn/end',
+    data: { turn: 1, reason: { kind: 'aborted', reason: { kind: 'user' } } },
+  });
+  agent.state.status = 'idle';
+  controller.onAgentStatus({ agent: agent.agent, status: 'idle' });
+
+  assert.equal(controller.pending.has('s1'), false);
+  assert.equal(agent.followups.length, 0);
+});
+
 test('manual selection inside the pool moves the pointer; outside the pool removes the binding', async () => {
   const { controller, agent } = setup();
   await controller.selectPool('s1', 'p');
@@ -974,6 +1018,27 @@ test('RPC handler exposes catalog and custom pool CRUD with typed errors', async
   const tooLarge = await callRpc(controller, { method: 'catalog', padding: 'x'.repeat(33 * 1024) });
   assert.equal(tooLarge.status, 413);
   assert.equal(tooLarge.json.error.code, 'payload_too_large');
+});
+
+test('输入框状态依次显示图标、池名、提供商和序号，异常短提示独立于省略区', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'client', 'index.js'), 'utf8');
+  assert.match(source, /h\(PoolIcon\),\s*h\('span', \{ className: 'dmp-chip-text' \}, binding\.poolName\),\s*h\('span', \{ className: 'dmp-chip-sep', 'aria-hidden': 'true' \}, '·'\),\s*h\('span', \{ className: 'dmp-chip-provider' \}, binding\.current\.provider\),\s*h\('span', \{ className: 'dmp-chip-sep', 'aria-hidden': 'true' \}, '·'\),\s*h\('span', \{ className: 'dmp-chip-index' \}, \(binding\.index \+ 1\) \+ '\/' \+ binding\.poolSize\),\s*exhausted \|\| warn \? h\('span', \{ className: 'dmp-chip-state' \}/);
+  assert.match(source, /\.dmp-chip-text\{[^}]*text-overflow:ellipsis/);
+  assert.match(source, /\.dmp-chip-provider\{[^}]*text-overflow:ellipsis/);
+  assert.match(source, /\.dmp-chip-index\{flex:none/);
+  assert.match(source, /'chip.label': '[^']*\{pool\}[^']*\{provider\}[^']*\{index\}\/\{size\}/);
+  assert.match(source, /'chip.activeTitle': '[^']*\{pool\}[^']*\{index\}\/\{size\}[^']*\{route\}/);
+});
+
+test('模型菜单入口行不带图标，图标只出现在激活后的输入框状态里', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'client', 'index.js'), 'utf8');
+  const menuRow = /function PoolMenuRow\(props\) \{[\s\S]*?\n    \}\n/.exec(source);
+  assert.ok(menuRow, 'PoolMenuRow should exist');
+  assert.doesNotMatch(menuRow[0], /PoolIcon/, 'menu row should not render an icon');
+  assert.match(menuRow[0], /h\('span', \{ className: 'dmp-summary-label' \}, t\('row\.label'\)\)/);
+  const chip = /function PoolStatusChip\(props\) \{[\s\S]*?\n    \}\n/.exec(source);
+  assert.ok(chip, 'PoolStatusChip should exist');
+  assert.match(chip[0], /h\(PoolIcon\)/);
 });
 
 test('detail pane leaves scrolling to the host menu container', () => {

@@ -1,7 +1,7 @@
 'use strict';
 
 const PLUGIN_ID = 'dsh-model-pools';
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const RPC_PATH = '/dsh-model-pools/rpc';
 const DEFAULT_FAILURES_BEFORE_SWITCH = 2;
 

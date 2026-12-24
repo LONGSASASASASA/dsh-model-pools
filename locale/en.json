@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Model pool failover",
-    "description": "Open Model pool failover in the composer model menu to build a pool from your configured models. Set their order and reasoning depth. The session starts with the first model, switches and resumes after 2 consecutive failures by default, and stops resuming once the pool is exhausted. A compact composer indicator shows progress. No providers or models are preconfigured."
+    "title": "Model Relay",
+    "description": "Open Model Relay in the composer model menu to set up a pool from your configured models, in the order and at the reasoning depths you choose. By default, the session switches after two consecutive failures and tries to continue the task. The composer shows the pool name, current provider, and position. No providers or models are preconfigured."
   }
 }

@@ -321,7 +321,7 @@ class PoolController {
       const pool = this.poolsById.get(binding.poolId);
       if (!pool || binding.index < 0 || binding.index >= pool.entries.length) {
         this.bindings.delete(sessionId);
-        this.pending.delete(sessionId);
+        this.clearPending(sessionId);
         this.handled.delete(sessionId);
         changed = true;
         continue;
@@ -592,7 +592,7 @@ class PoolController {
     const pool = this.poolForBinding(binding);
     if (!pool) {
       this.bindings.delete(sessionId);
-      this.pending.delete(sessionId);
+      this.clearPending(sessionId);
       this.saveBindings();
       return;
     }
@@ -604,14 +604,14 @@ class PoolController {
     }
     if (!current) {
       this.bindings.delete(sessionId);
-      this.pending.delete(sessionId);
+      this.clearPending(sessionId);
       this.saveBindings();
       return;
     }
     const index = pool.entries.findIndex(entry => entry.provider === current.provider && entry.model === current.model);
     if (index < 0) {
       this.bindings.delete(sessionId);
-      this.pending.delete(sessionId);
+      this.clearPending(sessionId);
       this.saveBindings();
       return;
     }
@@ -643,6 +643,13 @@ class PoolController {
     if (!sessionId) return;
     const binding = this.bindings.get(sessionId);
 
+    if (event.type === 'turn/end') {
+      if (event.data && event.data.reason && event.data.reason.kind === 'aborted') {
+        this.clearPending(sessionId);
+      }
+      return;
+    }
+
     if (event.type === 'model/selection') {
       if (this.internalSelecting) return;
       if (!binding) return;
@@ -660,7 +667,7 @@ class PoolController {
         }
       } else {
         this.bindings.delete(sessionId);
-        this.pending.delete(sessionId);
+        this.clearPending(sessionId);
         this.handled.delete(sessionId);
         this.saveBindings();
       }
@@ -680,7 +687,7 @@ class PoolController {
     if (event.type === 'user/message') {
       const source = event.data && event.data.source;
       if (!source || source.kind !== 'user') return;
-      this.pending.delete(sessionId);
+      this.clearPending(sessionId);
       if (!binding) return;
       if (binding.failures !== 0 || binding.exhausted) {
         binding.failures = 0;
@@ -730,7 +737,7 @@ class PoolController {
     if (nextIndex >= pool.entries.length) {
       binding.failures = 0;
       binding.exhausted = true;
-      this.pending.delete(sessionId);
+      this.clearPending(sessionId);
       this.saveBindings();
       this.logger.warn(`模型池“${pool.name}”已用尽，停止自动续跑（会话 ${sessionId}）`);
       return { switched: false, exhausted: true, pool, from };
@@ -741,7 +748,7 @@ class PoolController {
     } catch (error) {
       binding.failures = 0;
       binding.exhausted = true;
-      this.pending.delete(sessionId);
+      this.clearPending(sessionId);
       this.saveBindings();
       this.logger.warn(`切换到 ${routeLabel(to)} 失败：${error && error.message ? error.message : String(error)}`);
       return { switched: false, exhausted: true, pool, from, error };
@@ -792,11 +799,27 @@ class PoolController {
     };
   }
 
-  scheduleContinuation(agent, message) {
+  clearPending(sessionId) {
+    const pending = this.pending.get(sessionId);
+    if (!pending) return;
+    if (pending.signal && pending.onAbort) pending.signal.removeEventListener('abort', pending.onAbort);
+    this.pending.delete(sessionId);
+  }
+
+  scheduleContinuation(agent, message, signal) {
     if (this.disposed) return;
     const sessionId = agent && agent.session && agent.session.id;
     if (!sessionId || !this.bindings.has(sessionId)) return;
-    this.pending.set(sessionId, { agent, message });
+    this.clearPending(sessionId);
+    const pending = { agent, message, signal, onAbort: null };
+    pending.onAbort = () => {
+      if (this.pending.get(sessionId) === pending) this.clearPending(sessionId);
+    };
+    this.pending.set(sessionId, pending);
+    if (signal) {
+      signal.addEventListener('abort', pending.onAbort, { once: true });
+      if (signal.aborted) pending.onAbort();
+    }
     queueMicrotask(() => this.tryFlushPending(sessionId));
   }
 
@@ -804,13 +827,17 @@ class PoolController {
     if (this.disposed) return;
     const pending = this.pending.get(sessionId);
     if (!pending) return;
+    if (pending.signal && pending.signal.aborted) {
+      this.clearPending(sessionId);
+      return;
+    }
     const live = this.liveAgent(sessionId) || pending.agent;
     if (!live || live !== pending.agent) {
-      this.pending.delete(sessionId);
+      this.clearPending(sessionId);
       return;
     }
     if (live.status !== 'idle') return;
-    this.pending.delete(sessionId);
+    this.clearPending(sessionId);
     try {
       live.followup(pending.message);
     } catch (error) {
@@ -852,6 +879,7 @@ class PoolController {
         this.scheduleContinuation(
           agent,
           this.continuationMessage(outcome.pool, 'switch', { from: outcome.from, to: outcome.to, failure }),
+          payload.signal,
         );
       }
       return undefined;
@@ -953,7 +981,7 @@ class PoolController {
     const agent = await this.resolveAgent(sessionId);
     const previous = this.bindings.get(sessionId);
     const previousCopy = previous ? { ...previous } : undefined;
-    this.pending.delete(sessionId);
+    this.clearPending(sessionId);
     this.handled.delete(sessionId);
     this.bindings.set(sessionId, {
       poolId: pool.id,
@@ -976,7 +1004,7 @@ class PoolController {
 
   clearPool(sessionId) {
     const removed = this.bindings.delete(sessionId);
-    this.pending.delete(sessionId);
+    this.clearPending(sessionId);
     this.handled.delete(sessionId);
     if (removed) this.saveBindings();
     return this.getState(sessionId);
@@ -984,7 +1012,7 @@ class PoolController {
 
   dispose() {
     this.disposed = true;
-    this.pending.clear();
+    for (const sessionId of this.pending.keys()) this.clearPending(sessionId);
     this.handled.clear();
     this.bindings.clear();
   }

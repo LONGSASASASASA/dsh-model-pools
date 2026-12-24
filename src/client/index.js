@@ -10,13 +10,13 @@ window.__ModuleLoader__.load({
     var RPC_PATH = '/dsh-model-pools/rpc';
 
     var zh = {
-      'row.label': '模型池自动切换',
+      'row.label': '模型接力',
       'row.loading': '读取中…',
       'row.off': '未启用',
       'row.exhausted': '已用尽',
       'row.unavailable': '状态不可用',
-      'pane.title': '模型池自动切换',
-      'pane.hint': '选择后，当前会话优先使用池内第一个模型；连续失败 {count} 次后切换到下一个模型，并自动续跑被中断的任务。',
+      'pane.title': '模型接力',
+      'pane.hint': '选择后，当前会话优先使用池内第一个模型；连续失败 {count} 次后切换到下一个模型。出错轮次结束后，系统在同一会话另起一轮，尝试继续任务。',
       'pane.empty': '还没有模型池。点击“管理模型池”，从你的已配置模型中创建第一个池。',
       'pane.loading': '正在读取模型池…',
       'pane.loadFailed': '无法读取模型池：{message}',
@@ -24,8 +24,8 @@ window.__ModuleLoader__.load({
       'pane.current': '当前使用',
       'pane.active': '当前：{pool} · 第 {index}/{size} 个（{route}）',
       'pane.failed': '当前模型已连续失败 {failures} 次；再失败 {remaining} 次将切换。',
-      'pane.lastFailed': '当前是最后一个模型，再失败 {remaining} 次将停止自动续跑。',
-      'pane.exhausted': '池内模型已全部用尽，自动续跑已停止。重新选择模型池可从头再试。',
+      'pane.lastFailed': '当前是最后一个模型，再失败 {remaining} 次接力将停止。',
+      'pane.exhausted': '模型接力已停止。重新选择模型池后，可发送消息继续。',
       'pane.locked': '当前会话正在执行任务，暂时不能切换模型池。',
       'pane.switching': '正在启用…',
       'pane.clearing': '正在停用…',
@@ -33,7 +33,7 @@ window.__ModuleLoader__.load({
       'pane.cleared': '已停用自动切换；当前模型保持不变。',
       'pane.actionFailed': '操作失败：{message}',
       'pane.clear': '停用自动切换（保留当前模型）',
-      'pane.note': '可在“管理模型池”中自定义模型与顺序；池内全部模型失败后不会无限重试；手动切换到池外模型会停用本会话的自动切换。',
+      'pane.note': '可在“管理模型池”中自定义模型与顺序；最后一个模型也达到失败阈值时，接力停止。手动切到池外模型会停用本会话的自动切换。',
       'pane.manage': '管理模型池',
       'pane.back': '返回模型池',
       'pane.managerTitle': '管理模型池',
@@ -87,23 +87,23 @@ window.__ModuleLoader__.load({
       'pane.editAria': '编辑模型池 {name}',
       'pane.deleting': '正在删除模型池…',
       'pane.resetting': '正在恢复默认模型池…',
-      'chip.text': '模型池 {index}/{size}',
-      'chip.retry': '模型 {index}/{size} 重试中',
-      'chip.lastTitle': '模型池 {pool} · {route} 连续失败 {failures} 次，再失败 {remaining} 次将停止自动续跑',
-      'chip.exhaustedText': '模型池已用尽',
+      'chip.retry': '重试中',
+      'chip.label': '模型池 {pool}，当前使用 {provider} 的模型，第 {index}/{size} 个',
+      'chip.lastTitle': '连续失败 {failures} 次，再失败 {remaining} 次接力将停止',
+      'chip.exhaustedText': '已停止',
       'chip.activeTitle': '模型池 {pool} · 当前 {index}/{size}：{route}',
-      'chip.failingTitle': '模型池 {pool} · {route} 连续失败 {failures} 次，再失败 {remaining} 次将切换',
-      'chip.exhaustedTitle': '模型池 {pool} 已用尽，自动续跑已停止；请在模型菜单中重新选择池',
+      'chip.failingTitle': '连续失败 {failures} 次，再失败 {remaining} 次将切换',
+      'chip.exhaustedTitle': '模型接力已停止；请在模型菜单中重新选择模型池，然后发送消息继续',
     };
 
     var en = {
-      'row.label': 'Model pool failover',
+      'row.label': 'Model Relay',
       'row.loading': 'Loading…',
       'row.off': 'Off',
       'row.exhausted': 'Exhausted',
       'row.unavailable': 'Unavailable',
-      'pane.title': 'Model pool failover',
-      'pane.hint': 'The session prefers the first model in the selected pool. After {count} consecutive failures it switches to the next model and automatically resumes the interrupted task.',
+      'pane.title': 'Model Relay',
+      'pane.hint': 'The session prefers the first model in the selected pool. After {count} consecutive failures it switches to the next model. The failed turn ends, then the same session starts another turn to try to continue.',
       'pane.empty': 'No model pools yet. Open Manage model pools to create one from your configured models.',
       'pane.loading': 'Loading model pools…',
       'pane.loadFailed': 'Could not load model pools: {message}',
@@ -111,8 +111,8 @@ window.__ModuleLoader__.load({
       'pane.current': 'In use',
       'pane.active': 'Active: {pool} · {index}/{size} ({route})',
       'pane.failed': 'The current model has failed {failures} consecutive times; {remaining} more will trigger a switch.',
-      'pane.lastFailed': 'This is the last model. After {remaining} more failures automatic resume will stop.',
-      'pane.exhausted': 'Every model in the pool is exhausted and automatic resume has stopped. Pick the pool again to restart.',
+      'pane.lastFailed': 'This is the last model. Relay will stop after {remaining} more failures.',
+      'pane.exhausted': 'Model relay has stopped. Select a model pool again, then send a message to continue.',
       'pane.locked': 'This session is running a task; model pools cannot be changed right now.',
       'pane.switching': 'Enabling…',
       'pane.clearing': 'Disabling…',
@@ -120,7 +120,7 @@ window.__ModuleLoader__.load({
       'pane.cleared': 'Automatic failover disabled; the current model is unchanged.',
       'pane.actionFailed': 'Action failed: {message}',
       'pane.clear': 'Disable failover (keep current model)',
-      'pane.note': 'Use “Manage model pools” to customize models and order. Once every model fails, failover stops instead of looping; selecting a model outside the pool disables automatic switching for this session.',
+      'pane.note': 'Use “Manage model pools” to customize models and order. Relay stops if the last model reaches the failure limit. Selecting a model outside the pool disables automatic switching for this session.',
       'pane.manage': 'Manage model pools',
       'pane.back': 'Back to pools',
       'pane.managerTitle': 'Manage model pools',
@@ -174,13 +174,13 @@ window.__ModuleLoader__.load({
       'pane.editAria': 'Edit pool {name}',
       'pane.deleting': 'Deleting model pool…',
       'pane.resetting': 'Restoring default pools…',
-      'chip.text': 'Pool {index}/{size}',
-      'chip.retry': 'Model {index}/{size} retrying',
-      'chip.lastTitle': 'Model pool {pool} · {route} failed {failures} times in a row; {remaining} more will stop automatic resume',
-      'chip.exhaustedText': 'Pool exhausted',
+      'chip.retry': 'Retrying',
+      'chip.label': 'Model pool {pool}, using a {provider} model, {index} of {size}',
+      'chip.lastTitle': '{failures} consecutive failures; relay will stop after {remaining} more',
+      'chip.exhaustedText': 'Stopped',
       'chip.activeTitle': 'Model pool {pool} · active {index}/{size}: {route}',
-      'chip.failingTitle': 'Model pool {pool} · {route} failed {failures} times in a row; {remaining} more will switch',
-      'chip.exhaustedTitle': 'Model pool {pool} is exhausted and automatic resume stopped; pick a pool again in the model menu',
+      'chip.failingTitle': '{failures} consecutive failures; {remaining} more will switch',
+      'chip.exhaustedTitle': 'Model relay stopped; choose a model pool again in the model menu, then send a message to continue',
     };
 
     var CSS = [
@@ -223,10 +223,17 @@ window.__ModuleLoader__.load({
       '.dmp-text-button{align-self:flex-start;padding:0;border:0;background:transparent;color:var(--dsw-alias-link);font:inherit;font-size:12px;line-height:18px;cursor:pointer}',
       '.dmp-text-button:disabled{opacity:.5;cursor:default}',
       '.dmp-text-button:focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}',
-      '.dmp-pool-icon{display:block;flex:none;width:16px;height:16px;color:var(--dsw-alias-state-business-primary)}',
-      '.dmp-chip{display:inline-flex;align-items:center;gap:4px;flex:none;height:28px;padding:0 3px;box-sizing:border-box;color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;font-variant-numeric:tabular-nums;white-space:nowrap;user-select:none}',
-      '.dmp-chip[data-state="warn"] .dmp-pool-icon{color:var(--dsw-alias-state-warn-primary)}',
-      '.dmp-chip[data-state="error"] .dmp-pool-icon{color:var(--dsw-alias-state-error-primary)}',
+      '.dmp-pool-icon{display:block;flex:none;width:16px;height:16px}',
+      '.dmp-pool-icon-active{fill:var(--dsw-alias-state-business-primary)}',
+      '.dmp-pool-icon-line{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}',
+      '.dmp-chip{display:inline-flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;max-width:340px;height:28px;padding:0 3px;box-sizing:border-box;color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;white-space:nowrap;user-select:none}',
+      '.dmp-chip-text{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}',
+      '.dmp-chip-sep{flex:none;color:var(--dsw-alias-label-tertiary)}',
+      '.dmp-chip-provider{flex:0 1 auto;min-width:0;max-width:160px;overflow:hidden;text-overflow:ellipsis;color:var(--dsw-alias-label-secondary)}',
+      '.dmp-chip-index{flex:none;font-variant-numeric:tabular-nums}',
+      '.dmp-chip-state{flex:none}',
+      '.dmp-chip[data-state="warn"] .dmp-chip-state{color:var(--dsw-alias-state-warn-primary)}',
+      '.dmp-chip[data-state="error"] .dmp-chip-state{color:var(--dsw-alias-state-error-primary)}',
       '.dmp-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:28px;padding:3px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:18px;cursor:pointer}',
       '.dmp-btn:disabled{opacity:.5;cursor:default}',
       '.dmp-btn:focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}',
@@ -344,20 +351,16 @@ window.__ModuleLoader__.load({
     }
 
     function PoolIcon() {
-      // 16 像素下只保留两端节点，用留白分开气泡和水波。
+      // 三条按序排列的模型，顶条实心表示当前使用；右侧箭头表示失败后向下一个接力。
       return h('svg', {
-        className: 'dmp-pool-icon', viewBox: '0 0 24 24', fill: 'currentColor',
+        className: 'dmp-pool-icon', viewBox: '0 0 24 24', fill: 'none',
         'aria-hidden': 'true', focusable: 'false',
       },
-      h('path', {
-        d: 'M21.5 12A9.5 9.5 0 0 0 5.28 5.28M5.45 1.95 5.28 5.28 8.61 5.45M2.5 12A9.5 9.5 0 0 0 18.72 18.72M18.55 22.05 18.72 18.72 15.39 18.55',
-        fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round',
-      }),
-      h('circle', { cx: 2.5, cy: 12, r: 1.8 }),
-      h('circle', { cx: 21.5, cy: 12, r: 1.8 }),
-      h('path', {
-        d: 'M6.4 11.8V10Q6.4 7.4 9 7.4H15Q17.6 7.4 17.6 10V11.8C13.6 9.2 10.4 14.4 6.4 11.8ZM6.4 13.6C10.4 16.2 13.6 11 17.6 13.6Q17.4 16 15 16H11.6L8.6 17.9V15.9Q6.6 15.4 6.4 13.6Z',
-      }));
+      h('rect', { className: 'dmp-pool-icon-active', x: 2.5, y: 3, width: 12.5, height: 4.6, rx: 2.3 }),
+      h('rect', { className: 'dmp-pool-icon-line', x: 2.5, y: 9.7, width: 12.5, height: 4.6, rx: 2.3 }),
+      h('rect', { className: 'dmp-pool-icon-line', x: 2.5, y: 16.4, width: 12.5, height: 4.6, rx: 2.3 }),
+      h('path', { className: 'dmp-pool-icon-line', d: 'M19.3 5.3v11.4' }),
+      h('path', { className: 'dmp-pool-icon-line', d: 'M16.8 14.3 19.3 16.8 21.8 14.3' }));
     }
 
     function Chevron() {
@@ -405,6 +408,7 @@ window.__ModuleLoader__.load({
         : binding
         ? binding.poolName + ' · ' + (binding.exhausted ? t('row.exhausted') : (binding.index + 1) + '/' + binding.poolSize)
         : t('row.off');
+      // 与宿主“推理等级”“智能体团队协作”行一致：入口行不带图标，图标只在激活后的输入框状态里出现。
       return h('button', {
         type: 'button',
         role: 'menuitem',
@@ -416,7 +420,6 @@ window.__ModuleLoader__.load({
           props.openPane({ key: 'model-pools', title: t('row.label') });
         },
       },
-      h(PoolIcon),
       h('span', { className: 'dmp-summary-label' }, t('row.label')),
       h('span', { className: 'dmp-summary-state' }, summary),
       h(Chevron));
@@ -1125,33 +1128,43 @@ window.__ModuleLoader__.load({
       );
       var exhausted = binding.exhausted === true;
       var warn = !exhausted && binding.failures > 0;
-      var title = exhausted
-        ? t('chip.exhaustedTitle', { pool: binding.poolName })
-        : warn
-          ? t(binding.index + 1 === binding.poolSize ? 'chip.lastTitle' : 'chip.failingTitle', {
-            pool: binding.poolName,
-            route: route,
-            failures: binding.failures,
-            remaining: Math.max(0, state.failuresBeforeSwitch - binding.failures),
-          })
-          : t('chip.activeTitle', {
-            pool: binding.poolName,
-            index: binding.index + 1,
-            size: binding.poolSize,
-            route: route,
-          });
-      var text = exhausted
-        ? t('chip.exhaustedText')
-        : t(warn ? 'chip.retry' : 'chip.text', { index: binding.index + 1, size: binding.poolSize });
+      var title = t('chip.activeTitle', {
+        pool: binding.poolName,
+        index: binding.index + 1,
+        size: binding.poolSize,
+        route: route,
+      });
+      if (exhausted) {
+        title += ' · ' + t('chip.exhaustedTitle');
+      } else if (warn) {
+        title += ' · ' + t(binding.index + 1 === binding.poolSize ? 'chip.lastTitle' : 'chip.failingTitle', {
+          failures: binding.failures,
+          remaining: Math.max(0, state.failuresBeforeSwitch - binding.failures),
+        });
+      }
+      // 模型名已由右侧模型选择器显示；这里依次说明池名、当前模型的提供商和它在池内的序号。
+      var label = t('chip.label', {
+        pool: binding.poolName,
+        provider: binding.current.provider,
+        index: binding.index + 1,
+        size: binding.poolSize,
+      });
+      if (exhausted) label += '，' + t('chip.exhaustedText');
+      else if (warn) label += '，' + t('chip.retry');
       return h('span', {
         className: 'dmp-chip',
         'data-state': exhausted ? 'error' : warn ? 'warn' : 'active',
         role: exhausted ? 'alert' : 'status',
         title: title,
-        'aria-label': title,
+        'aria-label': label,
       },
       h(PoolIcon),
-      h('span', { className: 'dmp-chip-text' }, text));
+      h('span', { className: 'dmp-chip-text' }, binding.poolName),
+      h('span', { className: 'dmp-chip-sep', 'aria-hidden': 'true' }, '·'),
+      h('span', { className: 'dmp-chip-provider' }, binding.current.provider),
+      h('span', { className: 'dmp-chip-sep', 'aria-hidden': 'true' }, '·'),
+      h('span', { className: 'dmp-chip-index' }, (binding.index + 1) + '/' + binding.poolSize),
+      exhausted || warn ? h('span', { className: 'dmp-chip-state' }, t(exhausted ? 'chip.exhaustedText' : 'chip.retry')) : null);
     }
 
     return {
